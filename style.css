@@ -1,88 +1,70 @@
 body {
     min-height: 100vh;
-    margin: 0;
     display: grid;
     place-items: center;
-    background: #f4f1e8;
+    background-color: #f4f1e8;
     color: #252525;
-    font-family: Arial, sans-serif;
 }
+    
 
 h1 {
-    margin: 0 0 16px;
     color: #2f5d50;
     text-align: center;
 }
 
-p {
-    margin: 8px 0;
-}
 
-body > h1,
-body > p,
-body > #word-container,
-body > #input-field,
-body > #reset,
-body > #stats {
-    width: 620px;
-    max-width: calc(100vw - 40px);
-}
-
-#word-container {
-    min-height: 90px;
-    margin-bottom: 18px;
+#typing-passage {
     font-size: 28px;
     line-height: 1.6;
     letter-spacing: 1px;
 }
 
-.letter {
+.passage-character {
     color: #aaa;
 }
 
-.correct {
+.character-correct {
     color: #27856a;
 }
 
-.incorrect {
+.character-incorrect {
     color: #d84a4a;
 }
 
-.current {
+.character-current {
     border-bottom: 2px solid #e0a800;
 }
 
-#input-field {
+#typing-input {
     box-sizing: border-box;
     padding: 12px;
     border: 2px solid #ccc;
     border-radius: 6px;
-    background: white;
+    background-color: white;
     font-size: 16px;
 }
 
-#input-field:focus {
+#typing-input:focus {
     border-color: #2f5d50;
-    outline: none;
 }
 
-#reset {
+#restart-test {
     width: auto;
     margin-top: 12px;
     padding: 9px 16px;
-    border: 0;
+    border:0;
     border-radius: 6px;
-    background: #2f5d50;
+    background-color: #2f5d50;
     color: white;
     font-size: 15px;
     cursor: pointer;
 }
 
-#reset:hover {
-    background: #24483e;
+#restart-test:hover {
+    background-color: #24483e;
 }
 
-#stats {
+#test-results {
     display: flex;
     gap: 30px;
 }
