@@ -1,4 +1,4 @@
-const words = [
+const practiceWords = [
     "about", "action", "always", "answer", "begin", "better", "bright",
     "build", "change", "clear", "create", "dream", "earth", "energy",
     "family", "future", "great", "happy", "health", "house", "learn",
@@ -7,142 +7,156 @@ const words = [
     "today", "world", "write", "young"
 ];
 
-const inputField = document.querySelector("#input-field");
-const wordContainer = document.querySelector("#word-container");
-const timerDisplay = document.querySelector("#timer");
-const wpmDisplay = document.querySelector("#wpm");
-const accuracyDisplay = document.querySelector("#accuracy");
-const resetButton = document.querySelector("#reset");
+const typingField = document.querySelector("#typing-input");
+const passageDisplay = document.querySelector("#typing-passage");
+const timeRemainingDisplay = document.querySelector("#time-remaining");
+const wordsPerMinuteDisplay = document.querySelector("#words-per-minute");
+const accuracyPercentDisplay = document.querySelector("#typing-accuracy");
+const restartButton = document.querySelector("#restart-test");
 
-const testLength = 30;
-let testText = "";
-let allLetters = [];
-let timeLeft = testLength;
-let timerId = null;
-let startedAt = null;
-let finished = false;
+const testDurationSeconds = 30;
+const wordsPerRound = 15;
+let targetPassage = "";
+let characterSpans = [];
+let secondsRemaining = testDurationSeconds;
+let countdownInterval = null;
+let testIsFinished = false;
 
-function createText() {
-    const selectedWords = [];
+function buildTypingPassage() {
+    const wordsForPassage = [];
 
-    for (let i = 0; i < 15; i++) {
-        const randomIndex = Math.floor(Math.random() * words.length);
-        selectedWords.push(words[randomIndex]);
+    for (let wordIndex = 0; wordIndex < wordsPerRound; wordIndex++) {
+        const randomWordIndex = Math.floor(
+            Math.random() * practiceWords.length
+        );
+        wordsForPassage.push(practiceWords[randomWordIndex]);
     }
 
-    testText = selectedWords.join(" ");
-    wordContainer.replaceChildren();
+    targetPassage = wordsForPassage.join(" ");
+    passageDisplay.innerText = "";
 
-    [...testText].forEach((character) => {
-        const letter = document.createElement("span");
-        letter.className = "letter";
-        letter.textContent = character;
-        wordContainer.appendChild(letter);
+    [...targetPassage].forEach((passageCharacter) => {
+        const characterSpan = document.createElement("span");
+        characterSpan.className = "passage-character";
+        characterSpan.innerText = passageCharacter;
+        passageDisplay.append(characterSpan);
     });
 
-    allLetters = Array.from(document.querySelectorAll(".letter"));
-    allLetters[0].classList.add("current");
+    characterSpans = passageDisplay.querySelectorAll(".passage-character");
+    characterSpans[0].classList.add("character-current");
 }
 
-function updateLetters(input) {
-    allLetters.forEach((letter, index) => {
-        letter.classList.remove("correct", "incorrect", "current");
+function updateCharacterFeedback(typedText) {
+    characterSpans.forEach((characterSpan, characterIndex) => {
+        characterSpan.classList.remove(
+            "character-correct",
+            "character-incorrect",
+            "character-current"
+        );
 
-        if (index < input.length) {
-            if (input[index] === letter.textContent) {
-                letter.classList.add("correct");
+        if (characterIndex < typedText.length) {
+            if (typedText[characterIndex] === characterSpan.innerText) {
+                characterSpan.classList.add("character-correct");
             } else {
-                letter.classList.add("incorrect");
+                characterSpan.classList.add("character-incorrect");
             }
         }
     });
 
-    if (input.length < allLetters.length) {
-        allLetters[input.length].classList.add("current");
+    if (typedText.length < characterSpans.length) {
+        characterSpans[typedText.length].classList.add("character-current");
     }
 
-    if (input.length >= allLetters.length) {
-        finishTest();
+    if (typedText.length >= characterSpans.length) {
+        finishTypingTest();
     }
 }
 
-function calculateStats() {
-    const input = inputField.value;
-    let correct = 0;
+function updateTypingStats() {
+    const typedText = typingField.value;
+    let correctCharacterCount = 0;
 
-    for (let i = 0; i < input.length; i++) {
-        if (i < testText.length && input[i] === testText[i]) {
-            correct++;
+    for (
+        let characterIndex = 0;
+        characterIndex < typedText.length;
+        characterIndex++
+    ) {
+        if (
+            characterIndex < targetPassage.length &&
+            typedText[characterIndex] === targetPassage[characterIndex]
+        ) {
+            correctCharacterCount++;
         }
     }
 
-    const elapsedSeconds = startedAt
-        ? Math.max((Date.now() - startedAt) / 1000, 1)
-        : 1;
-    const minutes = elapsedSeconds / 60;
-    const wpm = minutes ? Math.round((correct / 5) / minutes) : 0;
-    const accuracy = input.length
-        ? Math.round((correct / input.length) * 100)
-        : 100;
+    const secondsElapsed = Math.max(
+        testDurationSeconds - secondsRemaining,
+        1
+    );
+    const minutesElapsed = secondsElapsed / 60;
+    const wordsPerMinute = Math.round(
+        (correctCharacterCount / 5) / minutesElapsed
+    );
+    let accuracyPercent = 100;
+    if (typedText.length > 0) {
+        accuracyPercent = Math.round(
+            (correctCharacterCount / typedText.length) * 100
+        );
+    }
 
-    wpmDisplay.textContent = wpm;
-    accuracyDisplay.textContent = accuracy;
+    wordsPerMinuteDisplay.innerText = wordsPerMinute;
+    accuracyPercentDisplay.innerText = accuracyPercent;
 }
 
-function finishTest() {
-    if (finished) return;
+function finishTypingTest() {
+    if (testIsFinished) return;
 
-    finished = true;
-    clearInterval(timerId);
-    timerId = null;
-    calculateStats();
+    testIsFinished = true;
+    clearInterval(countdownInterval);
+    countdownInterval = null;
 }
 
-function startTimer() {
-    if (timerId || finished) return;
+function startCountdown() {
+    if (countdownInterval || testIsFinished) return;
 
-    startedAt = Date.now();
-    timerId = setInterval(() => {
-        timeLeft = testLength - Math.floor((Date.now() - startedAt) / 1000);
+    countdownInterval = setInterval(() => {
+        secondsRemaining--;
+        timeRemainingDisplay.innerText = secondsRemaining;
+        updateTypingStats();
 
-        if (timeLeft < 0) timeLeft = 0;
-        timerDisplay.textContent = timeLeft;
-        calculateStats();
-
-        if (timeLeft === 0) {
-            finishTest();
+        if (secondsRemaining <= 0) {
+            finishTypingTest();
         }
-    }, 250);
+    }, 1000);
 }
 
-function resetTest() {
-    clearInterval(timerId);
-    timerId = null;
-    startedAt = null;
-    finished = false;
-    timeLeft = testLength;
-    inputField.value = "";
-    timerDisplay.textContent = timeLeft;
-    wpmDisplay.textContent = "0";
-    accuracyDisplay.textContent = "100";
-    createText();
-    inputField.focus();
+function resetTypingTest() {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+    testIsFinished = false;
+    secondsRemaining = testDurationSeconds;
+    typingField.value = "";
+    timeRemainingDisplay.innerText = secondsRemaining;
+    wordsPerMinuteDisplay.innerText = "0";
+    accuracyPercentDisplay.innerText = "100";
+    buildTypingPassage();
+    typingField.focus();
 }
 
-inputField.addEventListener("input", () => {
-    if (finished) return;
+typingField.addEventListener("input", () => {
+    if (testIsFinished) return;
 
-    startTimer();
-    updateLetters(inputField.value);
-    calculateStats();
+    startCountdown();
+    updateCharacterFeedback(typingField.value);
+    updateTypingStats();
 });
 
-document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-        resetTest();
+document.addEventListener("keydown", (keyboardEvent) => {
+    if (keyboardEvent.key === "Escape") {
+        resetTypingTest();
     }
 });
 
-resetButton.addEventListener("click", resetTest);
+restartButton.addEventListener("click", resetTypingTest);
 
-document.addEventListener("DOMContentLoaded", resetTest);
+document.addEventListener("DOMContentLoaded", resetTypingTest);
